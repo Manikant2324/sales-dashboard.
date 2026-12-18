@@ -17,4 +17,4 @@ Sample sales data generated for this project: 4 regions, 4 categories, 12 produc
 Python (pandas), SQL, Excel, Power BI, Chart.js
 
 ## Live link
-https://manikant2324.github.io/sales-dashboard/
+(https://manikant2324.github.io/sales-dashboard./)
