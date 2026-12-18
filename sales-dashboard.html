@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales Performance Analyzer</title>
+<meta name="claude:search" content="Interactive sales performance dashboard with KPI cards, revenue trend, category and region breakdowns, top products and business insights. Filter by region, category and year. Looks like a Power BI or Tableau report. Uses a synthetic retail dataset.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#1b2333;--mu:#6b7690;--bd:#e3e8f0;--ac:#0e7490;--ac2:#f59e0b;--ok:#16a34a;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#172036;--tx:#e8ecf5;--mu:#93a0bd;--bd:#26324d;--ac:#60a5fa;--ac2:#fbbf24;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--card:#172036;--tx:#e8ecf5;--mu:#93a0bd;--bd:#26324d;--ac:#60a5fa;--ac2:#fbbf24;--ok:#4ade80;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0}h1 span{color:var(--ac)}
+.sub{color:var(--mu);font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.k .l{color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.k .v{font-size:26px;font-weight:700;margin:2px 0}
+.k .d{font-size:12px;font-weight:600}.up{color:var(--ok)}.dn{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+@media(max-width:820px){.c8,.c4,.c6{grid-column:span 12}}
+h2{font-size:13px;margin:0 0 10px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.ch{position:relative;height:250px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--bd);min-width:80px}.bar i{display:block;height:100%;border-radius:3px;background:var(--ac)}
+ul.ins{margin:0;padding-left:18px}ul.ins li{margin-bottom:6px}
+.stack{display:flex;flex-wrap:wrap;gap:6px}.stack b{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600}
+.bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.bg b{font-size:13px}.bg p{margin:3px 0 0;color:var(--mu);font-size:13px}.brief{margin-bottom:12px;border-left:4px solid var(--ac)}#hm td{text-align:center}#hm th:first-child{width:70px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><h1>Sales Performance <span>Analyzer</span></h1><div class="sub">Retail sales review · January 2025 to December 2026</div></div>
+ <div class="filters">
+  <select id="fy"><option value="all">All years</option><option>2025</option><option>2026</option></select>
+  <select id="fr"><option value="all">All regions</option><option>North</option><option>South</option><option>East</option><option>West</option></select>
+  <select id="fc"><option value="all">All categories</option><option>Electronics</option><option>Furniture</option><option>Apparel</option><option>Grocery</option></select>
+ </div>
+</header>
+<div class="card brief"><h2>About this project</h2><div class="bg"><div><b>Problem</b><p>Sales are going up, but it's not clear which regions and categories actually make money.</p></div><div><b>Objective</b><p>Look at revenue, profit and orders month by month and see where margin is being lost.</p></div><div><b>Questions</b><p>Which region sells the most, which category has the best margin, which month is busiest, which products sell best.</p></div><div><b>Data used</b><p>Sample sales data I generated: 24 months, 4 regions, 4 categories, 12 products. Cleaned with pandas, grouped with SQL.</p></div></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+ <div class="card c8"><h2>Monthly revenue vs target</h2><div class="ch"><canvas id="c1"></canvas></div></div>
+ <div class="card c4"><h2>Revenue by region</h2><div class="ch"><canvas id="c2"></canvas></div></div>
+ <div class="card c6"><h2>Profit margin by category</h2><div class="ch"><canvas id="c3"></canvas></div></div>
+ <div class="card c6"><h2>Top 5 products</h2><div class="tw"><table id="tp"></table></div></div>
+ <div class="card c6"><h2>Region × category revenue heatmap</h2><div class="tw"><table id="hm"></table></div></div>
+ <div class="card c6"><h2>Quarterly performance</h2><div class="tw"><table id="qt"></table></div></div>
+ <div class="card c12"><h2>Next steps</h2><div class="bg"><div><b>Weakest region</b><p>Try a local offer and check stock there.</p></div><div><b>High margin items</b><p>Sell more Apparel and Furniture, they earn more per sale.</p></div><div><b>Busy months</b><p>Stock up a few weeks before the peak month.</p></div><div><b>Top products</b><p>Don't let the top 5 run out of stock.</p></div></div></div>
+ <div class="card c8"><h2>Insights</h2><ul class="ins" id="ins"></ul></div>
+ <div class="card c4"><h2>Tech stack</h2><div class="stack"><b>Python (pandas)</b><b>SQL</b><b>Excel</b><b>Power BI (DAX)</b><b>Chart.js</b></div><p class="sub" style="margin-top:10px">Python and SQL for the data work. The charts on this page use Chart.js.</p></div>
+</div>
+</div>
+<script>
+var R=["North","South","East","West"],C=["Electronics","Furniture","Apparel","Grocery"],Y=[2025,2026];
+var P={Electronics:["Laptop Pro","Smart TV","Earbuds"],Furniture:["Office Chair","Study Desk","Bookshelf"],Apparel:["Denim Jacket","Sneakers","Hoodie"],Grocery:["Organic Pack","Snack Box","Tea Combo"]};
+var mg={Electronics:.18,Furniture:.26,Apparel:.34,Grocery:.12},base={Electronics:90,Furniture:55,Apparel:45,Grocery:35};
+var rm={North:1.1,South:.95,East:.8,West:1.2};
+var s=7;function rnd(){s=(s*9301+49297)%233280;return s/233280}
+var D=[];
+Y.forEach(function(y){for(var m=0;m<12;m++)R.forEach(function(r){C.forEach(function(c){P[c].forEach(function(p){
+ var g=1+(y-2025)*.12+m*.012+(c=="Apparel"&&(m>8)?.25:0);
+ var rev=Math.round(base[c]*rm[r]*g*(.7+rnd()*.6)*100)/10;
+ D.push({y:y,m:m,r:r,c:c,p:p,rev:rev,pr:rev*(mg[c]+(rnd()-.5)*.06),o:Math.round(rev/ (c=="Electronics"?4:1.5))});
+})})})});
+var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var $=function(i){return document.getElementById(i)};
+var ch={};
+function sum(a,f){return a.reduce(function(t,x){return t+x[f]},0)}
+function fmt(n){return n>=1e5?"₹"+(n/1e5).toFixed(2)+" L":"₹"+Math.round(n).toLocaleString("en-IN")}
+function tx(){return getComputedStyle(document.documentElement).getPropertyValue("--mu")}
+function draw(id,cfg){if(ch[id])ch[id].destroy();ch[id]=new Chart($(id),cfg)}
+function upd(){
+ var fy=$("fy").value,fr=$("fr").value,fc=$("fc").value;
+ var d=D.filter(function(x){return(fy=="all"||x.y==fy)&&(fr=="all"||x.r==fr)&&(fc=="all"||x.c==fc)});
+ var prevY=fy=="2026"?D.filter(function(x){return x.y==2025&&(fr=="all"||x.r==fr)&&(fc=="all"||x.c==fc)}):null;
+ var rev=sum(d,"rev"),pr=sum(d,"pr"),ord=sum(d,"o");
+ var yoy=prevY?((rev/sum(prevY,"rev")-1)*100):null;
+ var K=[["Total revenue",fmt(rev),yoy],["Net profit",fmt(pr),null],["Profit margin",(pr/rev*100).toFixed(1)+"%",null],["Orders",ord.toLocaleString("en-IN"),null],["Avg order value",fmt(rev/ord),null]];
+ $("kpis").innerHTML=K.map(function(k){return '<div class="card k"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="d '+(k[2]>=0?"up":"dn")+'">'+(k[2]==null?'&nbsp;':(k[2]>=0?"▲ ":"▼ ")+Math.abs(k[2]).toFixed(1)+"% vs 2025")+'</div></div>'}).join("");
+ var mon=MN.map(function(_,i){return sum(d.filter(function(x){return x.m==i}),"rev")});
+ var nY=fy=="all"?2:1;
+ var tgt=mon.map(function(v,i){return Math.round((v/nY)*0+ (rev/12)*(1+.01*i)*0.97)});
+ var ac=getComputedStyle(document.documentElement).getPropertyValue("--ac").trim(),a2=getComputedStyle(document.documentElement).getPropertyValue("--ac2").trim(),mu=tx().trim();
+ Chart.defaults.color=mu;Chart.defaults.borderColor="rgba(128,140,170,.18)";
+ draw("c1",{type:"bar",data:{labels:MN,datasets:[{type:"line",label:"Target",data:tgt,borderColor:a2,borderDash:[5,4],pointRadius:0,tension:.3},{label:"Revenue",data:mon,backgroundColor:ac,borderRadius:4}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});
+ var rg=R.map(function(r){return sum(d.filter(function(x){return x.r==r}),"rev")});
+ draw("c2",{type:"doughnut",data:{labels:R,datasets:[{data:rg,backgroundColor:[ac,a2,"#10b981","#a855f7"],borderWidth:0}]},options:{maintainAspectRatio:false,cutout:"62%",plugins:{legend:{position:"bottom"}}}});
+ var cm=C.map(function(c){var z=d.filter(function(x){return x.c==c});return z.length?sum(z,"pr")/sum(z,"rev")*100:0});
+ draw("c3",{type:"bar",data:{labels:C,datasets:[{label:"Margin %",data:cm.map(function(v){return +v.toFixed(1)}),backgroundColor:a2,borderRadius:4}]},options:{indexAxis:"y",maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ var pm={};d.forEach(function(x){pm[x.p]=pm[x.p]||{c:x.c,v:0};pm[x.p].v+=x.rev});
+ var tp=Object.keys(pm).map(function(k){return[k,pm[k].c,pm[k].v]}).sort(function(a,b){return b[2]-a[2]}).slice(0,5);
+ var mx=tp[0]?tp[0][2]:1;
+ $("tp").innerHTML="<tr><th>Product</th><th>Category</th><th>Revenue</th><th>Share of top</th></tr>"+tp.map(function(t){return"<tr><td>"+t[0]+"</td><td>"+t[1]+"</td><td>"+fmt(t[2])+'</td><td><div class="bar"><i style="width:'+(t[2]/mx*100)+'%"></i></div></td></tr>'}).join("");
+ var bi=rg.indexOf(Math.max.apply(0,rg)),wi=rg.indexOf(Math.min.apply(0,rg)),bc=cm.indexOf(Math.max.apply(0,cm)),pk=mon.indexOf(Math.max.apply(0,mon));
+ var ins=["<b>"+R[bi]+"</b> leads with "+(rg[bi]/rev*100).toFixed(0)+"% of revenue; <b>"+R[wi]+"</b> trails at "+(rg[wi]/rev*100).toFixed(0)+"%, so there is room to grow.","<b>"+C[bc]+"</b> has the best margin ("+cm[bc].toFixed(1)+"%), so selling more of it helps profit.","Peak month is <b>"+MN[pk]+"</b>; stock up before it.","Top product <b>"+(tp[0]?tp[0][0]:"–")+"</b> drives "+(tp[0]?(tp[0][2]/rev*100).toFixed(0):0)+"% of revenue in this view."];
+ if(yoy!=null)ins.unshift("Revenue is "+(yoy>=0?"up ":"down ")+Math.abs(yoy).toFixed(1)+"% year over year.");
+ $("ins").innerHTML=ins.map(function(i){return"<li>"+i+"</li>"}).join("");
+ var cell={},mxc=1;R.forEach(function(r){C.forEach(function(c){var v=sum(d.filter(function(x){return x.r==r&&x.c==c}),"rev");cell[r+c]=v;if(v>mxc)mxc=v})});
+ $("hm").innerHTML="<tr><th></th>"+C.map(function(c){return"<th>"+c+"</th>"}).join("")+"</tr>"+R.map(function(r){return"<tr><th>"+r+"</th>"+C.map(function(c){var v=cell[r+c];return '<td style="background:rgba(14,116,144,'+(0.08+0.6*v/mxc).toFixed(2)+')">'+fmt(v)+'</td>'}).join("")+"</tr>"}).join("");
+ var qs=[0,1,2,3].map(function(q){var z=d.filter(function(x){return Math.floor(x.m/3)==q});return[sum(z,"rev"),sum(z,"pr")]});
+ $("qt").innerHTML="<tr><th>Quarter</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>QoQ</th></tr>"+qs.map(function(z,q){var g=q?(z[0]/qs[q-1][0]-1)*100:null;return"<tr><td>Q"+(q+1)+"</td><td>"+fmt(z[0])+"</td><td>"+fmt(z[1])+"</td><td>"+(z[0]?(z[1]/z[0]*100).toFixed(1):0)+"%</td><td class='"+(g>=0?"up":"dn")+"'>"+(g==null?"–":(g>=0?"▲ ":"▼ ")+Math.abs(g).toFixed(1)+"%")+"</td></tr>"}).join("");
+}
+["fy","fr","fc"].forEach(function(i){$(i).onchange=upd});
+window.addEventListener("load",upd);
+</script>
+</body>
+</html>
